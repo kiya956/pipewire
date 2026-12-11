@@ -1004,6 +1004,9 @@ static int spa_libcamera_stream_off(struct impl *impl)
 		impl->source.fd = -1;
 	}
 
+	/* drop frames that were completed but never consumed, they would be
+	 * replayed as stale buffers on the next start */
+	spa_ringbuffer_init(&port->ring);
 	spa_list_init(&port->queue);
 
 	return 0;
