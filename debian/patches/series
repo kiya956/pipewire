@@ -1,0 +1,2 @@
+libcamera-0.7-model-string.patch
+fix-rgb-format-byte-order.patch

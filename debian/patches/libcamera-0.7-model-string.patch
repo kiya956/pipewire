@@ -1,0 +1,11 @@
+--- a/spa/plugins/libcamera/libcamera-device.cpp	2024-04-15 15:33:15.000000000 +0800
++++ b/spa/plugins/libcamera/libcamera-device.cpp	2026-12-03 09:48:24.906456654 +0800
+@@ -74,7 +74,7 @@
+ 	const ControlList &props = camera->properties();
+ 
+ 	if (auto model = props.get(properties::Model))
+-		return std::move(model.value());
++		return std::string(model.value());
+ 
+ 	return camera->id();
+ }

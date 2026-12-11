@@ -1,0 +1,21 @@
+pipewire-libcamera-softisp (1.0.5-0softisp3) noble; urgency=medium
+
+  * Fix the libcamera to SPA RGB format mapping: libcamera names are
+    little-endian (DRM), SPA names are byte order. Without it the red and blue
+    channels were swapped, giving a blue picture (fixed upstream in 1.2+).
+
+ -- ChunAn Wu <an.wu@canonical.com>  Mon, 07 Dec 2026 13:10:04 +0800
+
+pipewire-libcamera-softisp (1.0.5-0softisp2) noble; urgency=medium
+
+  * Disable flatpak (needs glib) and strip build RUNPATH from the plugin.
+
+ -- ChunAn Wu <an.wu@canonical.com>  Mon, 07 Dec 2026 10:42:34 +0800
+
+pipewire-libcamera-softisp (1.0.5-0softisp1) noble; urgency=medium
+
+  * Build only the PipeWire 1.0.5 SPA libcamera plugin against libcamera 0.7
+    (libcamera-softisp-dev), as a replacement for libspa-0.2-libcamera.
+  * Fix std::optional<string_view> conversion for libcamera 0.7.
+
+ -- ChunAn Wu <an.wu@canonical.com>  Mon, 07 Dec 2026 10:30:00 +0800

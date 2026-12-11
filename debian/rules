@@ -1,0 +1,48 @@
+#!/usr/bin/make -f
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+
+include /usr/share/dpkg/architecture.mk
+
+%:
+	dh $@
+
+# Only the libcamera SPA plugin is shipped; everything else is turned off.
+override_dh_auto_configure:
+	dh_auto_configure -- \
+		-Dlibcamera=enabled \
+		-Dflatpak=disabled \
+		-Dalsa=disabled \
+		-Dbluez5=disabled \
+		-Dpipewire-alsa=disabled \
+		-Dpipewire-jack=disabled \
+		-Dpipewire-v4l2=disabled \
+		-Djack=disabled \
+		-Dgstreamer=disabled \
+		-Dlibpulse=disabled \
+		-Dv4l2=disabled \
+		-Dffmpeg=disabled \
+		-Dexamples=disabled \
+		-Dman=disabled \
+		-Ddocs=disabled \
+		-Dtest=disabled \
+		-Dtests=disabled \
+		-Dsession-managers=[] \
+		-Dsystemd=disabled \
+		-Dvulkan=disabled \
+		-Dpw-cat=disabled \
+		-Dpw-cat-ffmpeg=disabled \
+		-Dlibusb=disabled \
+		-Dx11=disabled \
+		-Dpipewire-v4l2=disabled
+
+override_dh_auto_build:
+	ninja -C obj-$(DEB_HOST_GNU_TYPE) -v spa/plugins/libcamera/libspa-libcamera.so
+
+override_dh_auto_install:
+	install -D -m 0644 \
+		obj-$(DEB_HOST_GNU_TYPE)/spa/plugins/libcamera/libspa-libcamera.so \
+		debian/tmp/usr/lib/$(DEB_HOST_MULTIARCH)/spa-0.2/libcamera/libspa-libcamera.so
+	chrpath -d debian/tmp/usr/lib/$(DEB_HOST_MULTIARCH)/spa-0.2/libcamera/libspa-libcamera.so || true
+
+override_dh_auto_test:

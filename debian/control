@@ -1,0 +1,29 @@
+Source: pipewire-libcamera-softisp
+Section: libs
+Priority: optional
+Maintainer: ChunAn Wu <an.wu@canonical.com>
+Build-Depends: debhelper-compat (= 13),
+               chrpath,
+               libcamera-softisp-dev,
+               libdbus-1-dev,
+               libudev-dev,
+               meson (>= 0.61),
+               pkgconf,
+               python3-docutils
+Standards-Version: 4.7.0
+Homepage: https://pipewire.org/
+Rules-Requires-Root: no
+
+Package: libspa-0.2-libcamera-softisp
+Architecture: linux-any
+Multi-Arch: same
+Depends: ${misc:Depends}, ${shlibs:Depends}
+Provides: libspa-0.2-libcamera, pipewire-libcamera
+Conflicts: libspa-0.2-libcamera
+Replaces: libspa-0.2-libcamera
+Description: PipeWire SPA libcamera plugin built against libcamera 0.7 (software ISP)
+ The SPA plugin that lets PipeWire and WirePlumber expose cameras handled by
+ libcamera. This build links libcamera-softisp0.7, so the "simple" pipeline
+ handler and software ISP are used for raw MIPI sensors.
+ .
+ Mutually exclusive with libspa-0.2-libcamera.
