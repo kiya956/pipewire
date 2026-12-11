@@ -143,9 +143,7 @@ static int spa_libcamera_clear_buffers(struct impl *impl, struct port *port)
 			munmap(SPA_PTROFF(b->ptr, -d[0].mapoffset, void),
 					d[0].maxsize - d[0].mapoffset);
 		}
-		if (SPA_FLAG_IS_SET(b->flags, BUFFER_FLAG_ALLOCATED)) {
-			close(d[0].fd);
-		}
+		/* the fd is owned by libcamera's FrameBuffer, do not close it here */
 		d[0].type = SPA_ID_INVALID;
 	}
 
