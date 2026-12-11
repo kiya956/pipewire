@@ -1,0 +1,93 @@
+From b97346c70503cbcffbbdfa4c7eb900accb0fd3de Mon Sep 17 00:00:00 2001
+From: ChunAn Wu <an.wu@canonical.com>
+Date: Fri, 11 Dec 2026 22:36:23 +0800
+Subject: [PATCH 1/3] spa: libcamera: reset request before re-adding buffer on
+ recycle
+
+A request that still holds a FrameBuffer from a previous stream session
+makes addBuffer() fail with EEXIST, stalling the stream and yielding
+black frames.
+---
+ spa/plugins/libcamera/libcamera-utils.cpp | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/spa/plugins/libcamera/libcamera-utils.cpp b/spa/plugins/libcamera/libcamera-utils.cpp
+index e383202ad..81a7ff2d7 100644
+--- a/spa/plugins/libcamera/libcamera-utils.cpp
++++ b/spa/plugins/libcamera/libcamera-utils.cpp
+@@ -74,6 +74,8 @@ static int spa_libcamera_buffer_recycle(struct impl *impl, struct port *port, ui
+ 	Request *request = impl->requestPool[buffer_id].get();
+ 	Stream *stream = port->streamConfig.stream();
+ 	FrameBuffer *buffer = impl->allocator->buffers(stream)[buffer_id].get();
++	/* drop any buffer left over from a previous stream session */
++	request->reuse();
+ 	if ((res = request->addBuffer(stream, buffer)) < 0) {
+ 		spa_log_warn(impl->log, "can't add buffer %u for request: %s",
+ 				buffer_id, spa_strerror(res));
+-- 
+2.43.0
+
+
+From bc72a6daa5163ecf58048481562827eff5a0bee2 Mon Sep 17 00:00:00 2001
+From: ChunAn Wu <an.wu@canonical.com>
+Date: Fri, 11 Dec 2026 22:38:49 +0800
+Subject: [PATCH 2/3] spa: libcamera: do not close fds owned by libcamera
+ FrameBuffers
+
+The buffer fds are borrowed from libcamera (SharedFD), closing them in
+clear_buffers() made libcamera close an already closed (and possibly
+reused) descriptor later, corrupting later streams.
+---
+ spa/plugins/libcamera/libcamera-utils.cpp | 4 +---
+ 1 file changed, 1 insertion(+), 3 deletions(-)
+
+diff --git a/spa/plugins/libcamera/libcamera-utils.cpp b/spa/plugins/libcamera/libcamera-utils.cpp
+index 81a7ff2d7..597403fdf 100644
+--- a/spa/plugins/libcamera/libcamera-utils.cpp
++++ b/spa/plugins/libcamera/libcamera-utils.cpp
+@@ -143,9 +143,7 @@ static int spa_libcamera_clear_buffers(struct impl *impl, struct port *port)
+ 			munmap(SPA_PTROFF(b->ptr, -d[0].mapoffset, void),
+ 					d[0].maxsize - d[0].mapoffset);
+ 		}
+-		if (SPA_FLAG_IS_SET(b->flags, BUFFER_FLAG_ALLOCATED)) {
+-			close(d[0].fd);
+-		}
++		/* the fd is owned by libcamera's FrameBuffer, do not close it here */
+ 		d[0].type = SPA_ID_INVALID;
+ 	}
+ 
+-- 
+2.43.0
+
+
+From 0fd6e0a9b2746d19159665e8d454f8c9ebd08abc Mon Sep 17 00:00:00 2001
+From: ChunAn Wu <an.wu@canonical.com>
+Date: Fri, 11 Dec 2026 22:50:39 +0800
+Subject: [PATCH 3/3] spa: libcamera: reset the frame ring when the stream
+ stops
+
+Frames completed but not consumed before stop stayed in the ring and were
+delivered (black, not yet rendered) on the next start, while their
+buffers were still queued, so recycling them failed with EEXIST and the
+stream stalled.
+---
+ spa/plugins/libcamera/libcamera-utils.cpp | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/spa/plugins/libcamera/libcamera-utils.cpp b/spa/plugins/libcamera/libcamera-utils.cpp
+index 597403fdf..56f458a50 100644
+--- a/spa/plugins/libcamera/libcamera-utils.cpp
++++ b/spa/plugins/libcamera/libcamera-utils.cpp
+@@ -1004,6 +1004,9 @@ static int spa_libcamera_stream_off(struct impl *impl)
+ 		impl->source.fd = -1;
+ 	}
+ 
++	/* drop frames that were completed but never consumed, they would be
++	 * replayed as stale buffers on the next start */
++	spa_ringbuffer_init(&port->ring);
+ 	spa_list_init(&port->queue);
+ 
+ 	return 0;
+-- 
+2.43.0
+

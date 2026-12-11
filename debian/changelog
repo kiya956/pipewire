@@ -1,3 +1,19 @@
+pipewire-libcamera-softisp (1.0.5-0softisp4) noble; urgency=medium
+
+  * Reset a request before re-adding its buffer on recycle. A buffer left over
+    from a previous stream session made addBuffer() fail with EEXIST, which
+    stalled the stream and produced black frames.
+  * Do not close the dma-buf fds owned by libcamera in clear_buffers(); it
+    closed descriptors libcamera later closed again (EBADF) and could hit
+    reused descriptor numbers, breaking subsequent streams.
+  * Reset the frame ring on stream stop. Frames completed but not consumed
+    were replayed as stale black buffers on the next start, whose recycling
+    then failed (EEXIST) and stalled the stream, and later crashed
+    pipewire in libcamera's stop(). Any second capture in the same pipewire
+    session (e.g. reopening the camera) was affected.
+
+ -- ChunAn Wu <an.wu@canonical.com>  Fri, 11 Dec 2026 22:50:00 +0800
+
 pipewire-libcamera-softisp (1.0.5-0softisp3) noble; urgency=medium
 
   * Fix the libcamera to SPA RGB format mapping: libcamera names are
