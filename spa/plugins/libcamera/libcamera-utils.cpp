@@ -74,6 +74,8 @@ static int spa_libcamera_buffer_recycle(struct impl *impl, struct port *port, ui
 	Request *request = impl->requestPool[buffer_id].get();
 	Stream *stream = port->streamConfig.stream();
 	FrameBuffer *buffer = impl->allocator->buffers(stream)[buffer_id].get();
+	/* drop any buffer left over from a previous stream session */
+	request->reuse();
 	if ((res = request->addBuffer(stream, buffer)) < 0) {
 		spa_log_warn(impl->log, "can't add buffer %u for request: %s",
 				buffer_id, spa_strerror(res));
