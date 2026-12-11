@@ -74,7 +74,7 @@ static std::string cameraModel(const Camera *camera)
 	const ControlList &props = camera->properties();
 
 	if (auto model = props.get(properties::Model))
-		return std::move(model.value());
+		return std::string(model.value());
 
 	return camera->id();
 }
